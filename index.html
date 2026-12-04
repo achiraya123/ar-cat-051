@@ -183,7 +183,8 @@
     <!-- ② แก้ได้: ไฟล์โมเดลและเสียง อยู่ในโฟลเดอร์ assets (ชื่อไฟล์ต้องตรงทุกตัวอักษร) -->
     <a-assets>
       <a-asset-item id="catModel" src="assets/cute-cat-animated.glb"></a-asset-item>
-      <audio id="meow" src="assets/meow.mp3" preload="auto"></audio>
+      <audio id="jumpSound" src="assets/openmindaudio-cartoon-comedy-stinger-mini-smile-jump-500925.mp3"
+        preload="auto"></audio>
     </a-assets>
 
     <!-- กล้อง + ตัวตรวจการแตะ: แตะได้เฉพาะวัตถุที่มี class="clickable" (ไม่ต้องแก้) -->
@@ -197,7 +198,8 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
-      <a-entity id="cat" tap-action="clip: jump; sound: #meow; caption: 🔊 เมี้ยว~ (แมวกระโดดหมุนตัวอย่างดีใจ)">
+      <a-entity id="cat"
+        tap-action="clip: jump; sound: #jumpSound; caption: 🔊 เสียงประกอบตอนแมวกระโดด">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
