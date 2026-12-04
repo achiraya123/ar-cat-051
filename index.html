@@ -12,27 +12,44 @@
 
   <script>
     /* ===== ส่วนนี้ไม่ต้องแก้ · component "tap-action" = สิ่งที่เกิดขึ้นเมื่อผู้ใช้แตะโมเดล =====
-       ใช้ใน HTML แบบนี้:  tap-action="clip: jump; sound: #meow; caption: ข้อความ"
+       ใช้ใน HTML แบบนี้:  tap-action="clip: jump; doubleClip: yawn; sound: #jumpSound; doubleSound: #yawnSound"
        1) เล่นคลิปแอนิเมชัน (clip) 1 รอบ แล้วกลับไปเล่นคลิปเดิม (idle)
-       2) เล่นเสียง (sound) และแสดงคำบรรยาย (caption) บนจอ สำหรับผู้ที่ปิดเสียงหรือได้ยินไม่ชัด
-       3) ถ้าโมเดลไม่มีคลิปชื่อนั้น จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
+       2) แตะสองครั้งเพื่อเล่น doubleClip และแสดงคำบรรยายที่กำหนด
+       3) เล่นเสียงและแสดงคำบรรยายบนจอ สำหรับผู้ที่ปิดเสียงหรือได้ยินไม่ชัด
+       4) ถ้าโมเดลไม่มีคลิปชื่อนั้น จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
     AFRAME.registerComponent('tap-action', {
       schema: {
         clip: { default: '' },      // ชื่อคลิปที่จะเล่นเมื่อแตะ เช่น jump
-        sound: { default: '' },      // id ของ <audio> เช่น #meow
-        caption: { default: '' }       // คำบรรยายเสียง (ภาษาไทยได้ เพราะแสดงเป็น HTML)
+        doubleClip: { default: '' }, // ชื่อคลิปที่จะเล่นเมื่อแตะสองครั้ง เช่น yawn
+        sound: { default: '' },      // id ของ <audio> เมื่อแตะครั้งเดียว
+        doubleSound: { default: '' }, // id ของ <audio> เมื่อแตะสองครั้ง
+        caption: { default: '' },    // คำบรรยายเสียง (ภาษาไทยได้ เพราะแสดงเป็น HTML)
+        doubleCaption: { default: '' }
       },
       init: function () {
         this.count = 0;
+        this.clickTimer = null;
         this.model = this.el.querySelector('[gltf-model]') || this.el;
         this.clips = [];
         this.model.addEventListener('model-loaded', e => {
           this.clips = (e.detail.model.animations || []).map(a => a.name);
           window.LAB.modelInfo(e.detail.model, this.clips);
         });
-        this.el.addEventListener('click', () => this.act());
+        this.el.addEventListener('click', () => {
+          if (this.clickTimer !== null) {
+            clearTimeout(this.clickTimer);
+            this.clickTimer = null;
+            this.act(this.data.doubleClip, this.data.doubleCaption, this.data.doubleSound);
+            return;
+          }
+
+          this.clickTimer = setTimeout(() => {
+            this.clickTimer = null;
+            this.act(this.data.clip, this.data.caption, this.data.sound);
+          }, 400);
+        });
       },
-      act: function () {
+      act: function (clipName, caption, soundSelector) {
         if (this.el.id === 'cat' && !window.LAB.tryPlay()) return;
         
         const d = this.data, model = this.model;
@@ -41,13 +58,13 @@
 
         // 1) แอนิเมชัน
         const mixer = model.getAttribute('animation-mixer');
-        if (d.clip && this.clips.includes(d.clip) && mixer) {
+        if (clipName && this.clips.includes(clipName) && mixer) {
           const idle = this.idleClip || (this.idleClip = mixer.clip);
           // เริ่มคลิปใหม่จากเฟรมแรกทุกครั้ง (แตะซ้ำก็เล่นซ้ำได้)
           const mc = model.components['animation-mixer'];
-          const clip = mc.model.animations.find(a => a.name === d.clip);
+          const clip = mc.model.animations.find(a => a.name === clipName);
           mc.mixer.clipAction(clip, mc.model).reset();
-          model.setAttribute('animation-mixer', { clip: d.clip, loop: 'once', clampWhenFinished: false, crossFadeDuration: 0.15 });
+          model.setAttribute('animation-mixer', { clip: clipName, loop: 'once', clampWhenFinished: false, crossFadeDuration: 0.15 });
           model.addEventListener('animation-finished', () => {
             model.setAttribute('animation-mixer', { clip: idle, loop: 'repeat', crossFadeDuration: 0.3 });
           }, { once: true });
@@ -61,11 +78,14 @@
         }
 
         // 2) เสียง + 3) คำบรรยาย
-        if (d.sound && window.LAB.soundOn) {
-          const a = document.querySelector(d.sound);
+        if (soundSelector && window.LAB.soundOn) {
+          const a = document.querySelector(soundSelector);
           if (a) { a.currentTime = 0; a.play().catch(() => { }); }
         }
-        if (d.caption) window.LAB.caption(d.caption);
+        if (caption) window.LAB.caption(caption);
+      },
+      remove: function () {
+        if (this.clickTimer !== null) clearTimeout(this.clickTimer);
       }
     });
   </script>
@@ -183,7 +203,9 @@
     <!-- ② แก้ได้: ไฟล์โมเดลและเสียง อยู่ในโฟลเดอร์ assets (ชื่อไฟล์ต้องตรงทุกตัวอักษร) -->
     <a-assets>
       <a-asset-item id="catModel" src="assets/cute-cat-animated.glb"></a-asset-item>
-      <audio id="jumpSound" src="assets/openmindaudio-cartoon-comedy-stinger-mini-smile-jump-500925.mp3"
+      <audio id="jumpSound" src="assets/dragon-studio-cat-meow-401729.mp3"
+        preload="auto"></audio>
+      <audio id="yawnSound" src="assets/123.mp3"
         preload="auto"></audio>
     </a-assets>
 
@@ -199,7 +221,7 @@
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
       <a-entity id="cat"
-        tap-action="clip: jump; sound: #jumpSound; caption: 🔊 เสียงประกอบตอนแมวกระโดด">
+        tap-action="clip: jump; doubleClip: yawn; sound: #jumpSound; doubleSound: #yawnSound; caption: 🔊 แมวร้องเหมียวตอนกระโดด; doubleCaption: 🔊 เสียงตอนแมวหาว">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
