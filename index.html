@@ -324,6 +324,10 @@
       feedButton.disabled = false;
       LAB.tapped(taps);
     });
+    target.addEventListener('targetLost', () => {
+      found = false;
+      feedButton.disabled = true;
+    });
 
 
     $('#btnSound').addEventListener('click', e => {
